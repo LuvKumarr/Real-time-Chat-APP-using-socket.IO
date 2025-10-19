@@ -1,0 +1,65 @@
+import React, { useState } from 'react'
+import { LuSearch } from "react-icons/lu";
+import OtherUsers from './OtherUsers';
+import axios from 'axios';
+import toast from "react-hot-toast";
+import {useNavigate} from "react-router-dom";
+import { useDispatch, useSelector } from 'react-redux';
+import { setAuthUser, setOtherUsers } from '../redux/userSlice';
+
+function Sidebar() {
+  const [search,setSearch] = useState("");
+  const {otherUsers} = useSelector(store=>store.user); //otherUser ka array hoga
+  const dispatch = useDispatch();
+
+  const navigate = useNavigate();
+  const logoutHandler = async() => {
+    try {
+      const res = await axios.get("http://localhost:8080/api/v1/user/logout");
+      navigate("/login");
+      toast.success(res.data.message);
+      dispatch(setAuthUser(null));
+    } catch (error) {
+      console.log(error);
+    }
+  }
+  const searchSubmitHandler = (e) =>{
+    e.preventDefault();
+    const conversationUser = otherUsers?.find((user)=>user.fullName.toLowerCase().includes(search.toLowerCase()));//sabhi element(user-naam(kuchh bhi)) pe traverse krenge //jo bhi user match krega wo return krta hai
+    if(conversationUser) {
+      dispatch(setOtherUsers([conversationUser]));//(array banake bhejege redux store me) bracket diye kyuki array of an obj ban jaye jisse uspe mapping ho bjaye
+
+    }else{
+      toast.error("User not found");
+    }
+
+  }
+  return (
+    <div className='border-r border-black p-3 flex flex-col'>
+      <form onSubmit={searchSubmitHandler} action="" className="flex items-center gap-2">
+        <input 
+          value={search}
+          onChange={(e)=>setSearch(e.target.value)}
+          className="input input-bordered rounded-md" 
+          type="text" 
+          placeholder="Search..."
+        />
+        <button 
+          type="submit" 
+          className="btn btn-circle bg-zinc-500 text-white hover:bg-zinc-600"
+        >
+          <LuSearch className="w-6 h-6 text-white" />
+        </button>
+      </form>
+      <div className="divider px-3"></div>
+      <OtherUsers/>
+      <div className='mt-2'>
+        <button onClick={logoutHandler} className="btn btn-sm">
+          Log Out 
+        </button>
+      </div>
+    </div>
+  )
+}
+
+export default Sidebar
